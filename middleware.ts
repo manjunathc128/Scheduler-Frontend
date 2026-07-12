@@ -6,7 +6,6 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get("access_token")?.value;
   const refreshToken = request.cookies.get("refresh_token")?.value;
   const isAuthPage = request.nextUrl.pathname.startsWith("/auth");
-  console.log('access token insider middleware', token)
   // Already logged in trying to access auth pages → redirect to dashboard
   if (isAuthPage && token) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
@@ -19,7 +18,6 @@ export async function middleware(request: NextRequest) {
 
   // If token is undefined (expired and removed by browser) but refresh token exists, refresh it
   if (!token && refreshToken) {
-    console.log('came here for !token and refresh token block on middleware for refresh token')
     const newTokens = await refreshAccessToken(refreshToken);
     
     if (!newTokens) {

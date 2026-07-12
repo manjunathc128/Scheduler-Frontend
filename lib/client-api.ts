@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuthStore } from "@/providers/auth-store-provider";
+import { useAuthStore } from "@/stores/auth-store";
 import { jwtDecode } from "jwt-decode";
 
 export class AuthError extends Error {
@@ -22,13 +22,11 @@ async function refreshToken(): Promise<boolean> {
   
   const data = await res.json();
   
-  // Store new access token in memory if returned
   if (data.accessToken) {
     try {
       const { exp } = jwtDecode<{ exp: number }>(data.accessToken);
       useAuthStore.getState().setTokens(data.accessToken, exp);
     } catch {
-      // Ignore decode errors - token still stored
       useAuthStore.getState().setTokens(data.accessToken, Date.now() + 3600);
     }
   }
@@ -36,7 +34,6 @@ async function refreshToken(): Promise<boolean> {
   return true;
 }
 
-// Prevent multiple simultaneous refresh calls
 async function ensureRefreshed(): Promise<boolean> {
   if (isRefreshing) {
     return new Promise((resolve) => {
@@ -57,16 +54,13 @@ export async function clientFetch<T>(
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  // Read token from Zustand memory
-  const state = useAuthStore.getState();
-  const token = state.accessToken;
+  const token = useAuthStore.getState().accessToken;
 
   const headers = {
     ...options?.headers,
     "Content-Type": "application/json",
   };
   
-  // Attach Bearer token if available
   if (token) {
     (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
   }
@@ -81,7 +75,6 @@ export async function clientFetch<T>(
     const refreshed = await ensureRefreshed();
 
     if (refreshed) {
-      // Retry with fresh token from memory
       const newToken = useAuthStore.getState().accessToken;
       const newHeaders = {
         ...options?.headers,
@@ -109,7 +102,6 @@ export async function clientFetch<T>(
   return res.json();
 }
 
-// Utility to check if token is expired from memory
 export function isAccessTokenExpired(): boolean {
   return useAuthStore.getState().isExpired();
 }
