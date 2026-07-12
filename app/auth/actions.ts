@@ -48,7 +48,7 @@ export async function signIn(
     maxAge: 60 * 60 * 24 * 7
   })
 
-  redirect("/dashboard");
+  redirect("/");
 }
 
 export async function signUp(
@@ -93,7 +93,7 @@ export async function signUp(
     maxAge: 60 * 60 * 24 * 7
   })
 
-  redirect("/dashboard");
+  redirect("/");
 }
 
 export async function signOut() {

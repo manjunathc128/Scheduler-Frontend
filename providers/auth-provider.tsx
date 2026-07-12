@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuthStore } from "@/providers/auth-store-provider";
+import { useAuthStore } from "@/stores/auth-store";
 import { jwtDecode } from "jwt-decode";
 
 interface AuthProviderProps {
@@ -11,13 +11,10 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const setTokens = useAuthStore((state) => state.setTokens);
   const [ready, setReady] = useState(false);
-  console.log('Auth provider component rerendered responsible for token re hydration')
+
   useEffect(() => {
     const init = async () => {
-      // On initial page load, try to rehydrate token from cookie via API
-      // (httpOnly cookies can't be read by document.cookie)
       const res = await fetch("/api/auth/refresh", { method: "GET" });
-      console.log('response inside auth provider /api/auth/refresh', res)
       
       if (res.ok) {
         const data = await res.json();
