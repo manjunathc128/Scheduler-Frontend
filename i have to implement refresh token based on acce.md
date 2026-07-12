@@ -274,3 +274,45 @@ The key difference from your React/Redux setup: instead of one axios interceptor
 Want me to implement this in your project?
 
 ---
+
+
+The core issue is a fundamental HTTP constraint, not a Next.js limitation.
+
+When a Server Component renders, Next.js is building HTML to send to the browser. At that point, the response headers (including Set-Cookie) haven't been sent yet — but they're being assembled. The problem is that Next.js streams the response, and once streaming starts, you can't modify headers anymore. The cookies().set() API only works in contexts that have full control over the response before it's sent (Server Actions and Route Handlers).
+
+So it's not that Next.js "chose" to block it — it's that setting a cookie during a render is fundamentally a race condition against the response stream.
+
+How real-world apps handle this:
+
+Short-lived access tokens + middleware pre-check — The middleware runs before any Server Component renders. Some teams do the refresh there (since middleware can set cookies via NextResponse). The trade-off: middleware runs on the Edge runtime which has some limitations, and you're refreshing on every navigation even when you might not need to hit the API.
+
+Proactive refresh in middleware — Check the access token's exp claim (decode the JWT without verifying) in middleware. If it's about to expire (say <2 min left), refresh proactively before the Server Component ever sees a 401. This way the Server Component always has a fresh token.
+
+Longer-lived access tokens — Some teams use 1-hour access tokens instead of 15-min. Reduces the chance a Server Component hits a 401 in practice. The refresh then mostly happens client-side between navigations.
+
+Accept the redirect — For Server Components, just redirect to sign-in on 401 (what apiRead does). The user re-authenticates, and since your refresh logic works on the client and in Server Actions, most normal flows (form submissions, mutations, polling) will refresh silently. The Server Component 401 only happens when the user returns after the access token expired and their first interaction is a hard page load — which is relatively rare if you have a short enough token + proactive middleware refresh.
+
+Hybrid approach (most common) — Middleware proactively refreshes, Server Components just read the token and redirect on failure as a fallback. Client-side uses clientFetch for interactive flows. This covers 99% of real sessions without the user ever seeing a login page unexpectedly.
+
+The pragmatic answer: option 2 (proactive middleware refresh) + the apiRead fallback redirect is what most production Next.js apps end up with. Want me to implement the proactive middleware refresh?
+
+
+
+
+#
+
+1) on  auth-provider we are not doing slient refresh properly check this 
+2) also on client auth provider we are not rediecting /auth/sign-in when we get 401 
+3) also on auth provider we need to implement slient refresh instead now on every page load we are calling /api/auth/refresh which no checking whether token expired and return new session 
+but we checking the same on authprovider whether token is expired but still we need to rehydrate token to zustand store through /api/auth/slient that return token through body from reading cookie 
+4) also server side on actionFetch used by server actions we are doing  refresh and setting acess_token cookie  to browser but does this rehydrate new token on zustand store , so that client component can use new access_token if this stoken got expired on serveractions , if not again client may try to get new access token through route hanlder
+
+
+current  problem analysis after signin if you reload browser two times you will redirected back to signin page even if token is valid 
+on 1 first reload cookie is getting removed through route handler check route.ts file /auth/refresh match backend 
+on 2 second refresh since token not there redirect to /auth/sign-in through middlware that protect protected route if no token on cookie 
+
+
+##########
+
+check frontend whether it is sending refresh_token properly to backend 

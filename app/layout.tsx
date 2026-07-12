@@ -5,6 +5,8 @@ import "./globals.css";
 import { QueryProvider } from "@/providers/query-provider";
 import { CounterStoreProvider } from "@/providers/counter-store-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
+import { AuthStoreProvider } from "@/providers/auth-store-provider";
+import { AuthProvider } from "@/providers/auth-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,7 +37,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <QueryProvider>
-            <CounterStoreProvider>{children}</CounterStoreProvider>
+            <AuthStoreProvider>
+              <AuthProvider>
+                <CounterStoreProvider>{children}</CounterStoreProvider>
+              </AuthProvider>
+            </AuthStoreProvider>
           </QueryProvider>
         </ThemeProvider>
       </body>

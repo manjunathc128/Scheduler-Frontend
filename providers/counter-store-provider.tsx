@@ -22,7 +22,7 @@ export const CounterStoreProvider = ({
   children,
 }: CounterStoreProviderProps) => {
   const [store] = useState(() => createCounterStore())
-
+  console.log('counter store provider rendered')
   return (
     <CounterStoreContext.Provider value={store}>
       {children}
