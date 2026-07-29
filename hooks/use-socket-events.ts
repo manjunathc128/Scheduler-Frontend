@@ -6,7 +6,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useSocketStore } from "@/providers/socket-store-provider";
 import type { JobEvent } from "@/stores/socket-store";
 
-const BACKEND_WS_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3000";
+const BACKEND_WS_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3002";
 
 export function useSocketConnection() {
   const socketRef = useRef<Socket | null>(null);
